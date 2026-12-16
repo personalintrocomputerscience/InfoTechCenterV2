@@ -2,6 +2,7 @@
 import tkinter as tk
 import math
 
+
 # ---------------- CONFIGURATION ----------------
 
 BG = "#030609"
@@ -15,6 +16,7 @@ MUTED = "#687586"
 # ---------------- COLOR BLENDING ----------------
 
 def blend(start_color, end_color, amount):
+
     values = [
         round(
             start_color[i] +
@@ -22,6 +24,7 @@ def blend(start_color, end_color, amount):
         )
         for i in range(3)
     ]
+
     return "#{:02x}{:02x}{:02x}".format(*values)
 
 
@@ -33,46 +36,52 @@ class FuelGauge:
 
         self.root = root
         self.root.title("Fuel Dashboard")
-        self.root.geometry("680x850")
-        self.root.minsize(320, 420)
+
+        # Open maximized every time
+        self.root.state("zoomed")
+
+        self.root.minsize(550, 550)
         self.root.configure(bg=BG)
 
         self.level = 72.0
         self.resize_job = None
 
-        # Header
+        # ---------------- HEADER ----------------
 
         self.header = tk.Label(
             root,
             text="FUEL DASHBOARD",
             bg=BG,
             fg="#36e9e5",
-            font=("Arial", 15, "bold")
+            font=("Arial", 20, "bold")
         )
-        self.header.pack(pady=(12, 4))
 
-        # Main canvas
+        self.header.pack(pady=(15, 8))
+
+        # ---------------- MAIN CANVAS ----------------
 
         self.canvas = tk.Canvas(
             root,
             bg=BG,
             highlightthickness=0
         )
+
         self.canvas.pack(
             fill="both",
             expand=True
         )
 
-        # Bottom controls
+        # ---------------- BOTTOM CONTROLS ----------------
 
         self.controls = tk.Frame(
             root,
             bg=BG
         )
+
         self.controls.pack(
             fill="x",
-            padx=35,
-            pady=(5, 15)
+            padx=60,
+            pady=(5, 25)
         )
 
         self.fuel_label = tk.Label(
@@ -80,8 +89,9 @@ class FuelGauge:
             text="FUEL LEVEL",
             bg=BG,
             fg=MUTED,
-            font=("Arial", 9, "bold")
+            font=("Arial", 11, "bold")
         )
+
         self.fuel_label.pack(anchor="w")
 
         self.slider = tk.Scale(
@@ -97,26 +107,33 @@ class FuelGauge:
             activebackground="#42e9e5",
             highlightthickness=0,
             bd=0,
-            sliderlength=20,
+            sliderlength=25,
             resolution=1
         )
 
         self.slider.set(self.level)
+
         self.slider.pack(fill="x")
 
-        # Redraw when window changes size
+        # ---------------- RESIZE EVENT ----------------
 
         self.canvas.bind(
             "<Configure>",
             self.on_resize
         )
 
+        # Initial drawing
+        self.root.after(100, self.draw)
+
     # ---------------- RESIZING ----------------
 
     def on_resize(self, event):
 
         if self.resize_job is not None:
-            self.root.after_cancel(self.resize_job)
+
+            self.root.after_cancel(
+                self.resize_job
+            )
 
         self.resize_job = self.root.after(
             30,
@@ -128,6 +145,7 @@ class FuelGauge:
     def change_level(self, value):
 
         self.level = float(value)
+
         self.draw()
 
     # ---------------- POSITION ----------------
@@ -167,7 +185,12 @@ class FuelGauge:
             )
 
             points.append(
-                self.point(cx, cy, radius, angle)
+                self.point(
+                    cx,
+                    cy,
+                    radius,
+                    angle
+                )
             )
 
         for i in range(steps):
@@ -178,7 +201,7 @@ class FuelGauge:
                 *points[i],
                 *points[i + 1],
                 fill=color_function(fraction),
-                width=max(1, line_width),
+                width=max(1, int(line_width)),
                 capstyle=tk.ROUND
             )
 
@@ -219,23 +242,32 @@ class FuelGauge:
 
         scale = max(0.45, scale)
 
-        arc_width = max(8, int(30 * scale))
+        arc_width = max(
+            8,
+            int(30 * scale)
+        )
 
-        # Background dots
+        # ---------------- BACKGROUND DOTS ----------------
 
-        dot_gap = max(8, int(12 * scale))
+        dot_gap = max(
+            8,
+            int(12 * scale)
+        )
 
         for y in range(5, height, dot_gap):
+
             for x in range(5, width, dot_gap):
 
                 canvas.create_oval(
-                    x, y,
-                    x + 1, y + 1,
+                    x,
+                    y,
+                    x + 1,
+                    y + 1,
                     fill="#101722",
                     outline=""
                 )
 
-        # Main neon arc
+        # ---------------- MAIN NEON ARC ----------------
 
         self.draw_arc(
             center_x,
@@ -251,7 +283,7 @@ class FuelGauge:
             )
         )
 
-        # Inner accent arc
+        # ---------------- INNER ACCENT ARC ----------------
 
         self.draw_arc(
             center_x,
@@ -263,7 +295,7 @@ class FuelGauge:
             lambda fraction: "#193044"
         )
 
-        # Gauge tick marks
+        # ---------------- GAUGE TICK MARKS ----------------
 
         for value in range(0, 101, 10):
 
@@ -284,8 +316,10 @@ class FuelGauge:
             )
 
             canvas.create_line(
-                x1, y1,
-                x2, y2,
+                x1,
+                y1,
+                x2,
+                y2,
                 fill="#36e9e5",
                 width=max(1, int(3 * scale))
             )
@@ -298,7 +332,8 @@ class FuelGauge:
             )
 
             canvas.create_text(
-                tx, ty,
+                tx,
+                ty,
                 text=str(value),
                 fill=MUTED,
                 font=(
@@ -308,7 +343,7 @@ class FuelGauge:
                 )
             )
 
-        # Needle
+        # ---------------- NEEDLE ----------------
 
         needle_angle = (
             222 - (264 * self.level / 100)
@@ -331,9 +366,12 @@ class FuelGauge:
             capstyle=tk.ROUND
         )
 
-        # Needle center
+        # ---------------- NEEDLE CENTER ----------------
 
-        hub_size = max(6, 13 * scale)
+        hub_size = max(
+            6,
+            13 * scale
+        )
 
         canvas.create_oval(
             center_x - hub_size,
@@ -356,7 +394,7 @@ class FuelGauge:
             outline=""
         )
 
-        # Percentage below dial
+        # ---------------- PERCENTAGE ----------------
 
         percent_y = height * 0.78
 
@@ -372,7 +410,7 @@ class FuelGauge:
             )
         )
 
-        # Fuel level label
+        # ---------------- FUEL LEVEL LABEL ----------------
 
         canvas.create_text(
             center_x,
@@ -386,7 +424,7 @@ class FuelGauge:
             )
         )
 
-        # Fuel status
+        # ---------------- FUEL STATUS ----------------
 
         if self.level <= 20:
 
